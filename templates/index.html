@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <div class="container">
+    <h1>🌤️ Weather App</h1>
+    <p class="subtitle">Check the current weather for any city</p>
+
+    <!-- Search form -->
+    <div class="search-box">
+      <input
+        type="text"
+        id="cityInput"
+        placeholder="Enter city name (e.g. London)"
+        autocomplete="off"
+      />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <!-- Error message (hidden by default) -->
+    <div id="errorBox" class="error-box hidden"></div>
+
+    <!-- Weather result card (hidden until we have data) -->
+    <div id="resultCard" class="result-card hidden">
+      <h2 id="cityName"></h2>
+      <p class="temperature"><span id="temperature"></span> °C</p>
+      <p id="description" class="description"></p>
+
+      <div class="details">
+        <div class="detail-item">
+          <span class="label">Humidity</span>
+          <span id="humidity" class="value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="label">Wind Speed</span>
+          <span id="windSpeed" class="value"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Grab references to the elements we need to update.
+    const cityInput = document.getElementById("cityInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultCard = document.getElementById("resultCard");
+
+    // Helper: hide both the error box and the result card.
+    function hideMessages() {
+      errorBox.classList.add("hidden");
+      resultCard.classList.add("hidden");
+    }
+
+    // Helper: show an error message to the user.
+    function showError(message) {
+      hideMessages();
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    // Helper: display the weather data returned from the backend.
+    function showResult(data) {
+      hideMessages();
+      document.getElementById("cityName").textContent = data.city;
+      document.getElementById("temperature").textContent = data.temperature;
+      document.getElementById("description").textContent = data.description;
+      document.getElementById("humidity").textContent = data.humidity + " %";
+      document.getElementById("windSpeed").textContent = data.wind_speed + " m/s";
+      resultCard.classList.remove("hidden");
+    }
+
+    // Main function: called when the user clicks "Search".
+    async function searchWeather() {
+      const city = cityInput.value.trim();
+
+      if (!city) {
+        showError("Please enter a city name.");
+        return;
+      }
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "Searching...";
+
+      try {
+        const response = await fetch(`/weather?city=${encodeURIComponent(city)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          // Backend sent an error message - show it to the user.
+          showError(data.error || "Something went wrong. Please try again.");
+        } else {
+          showResult(data);
+        }
+      } catch (err) {
+        // This runs if the fetch itself fails (e.g. no network).
+        showError("Unable to connect to the server. Please try again.");
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Search";
+      }
+    }
+
+    // Trigger search on button click.
+    searchBtn.addEventListener("click", searchWeather);
+
+    // Also trigger search when the user presses "Enter" in the input field.
+    cityInput.addEventListener("keyup", function (event) {
+      if (event.key === "Enter") {
+        searchWeather();
+      }
+    });
+  </script>
+
+</body>
+</html>

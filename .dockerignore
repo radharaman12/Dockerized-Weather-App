@@ -1,0 +1,12 @@
+# Ignore files that should NOT be copied into the Docker image.
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+.env
+venv/
+env/
+.vscode/
+.idea/
+README.md
